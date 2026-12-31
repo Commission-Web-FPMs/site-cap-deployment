@@ -19,3 +19,13 @@ Les deux empreintes SHA-256 sont obligatoires.
 ```sh
 helm template site-cap-dev . -n site-cap-dev -f image.yaml --set hostname=cap-dev.web.magellan.fpms.ac.be
 ```
+
+## Disponibilité de la partie statique
+
+Deux réplicas d’une version du frontend occupent des nœuds distincts.
+Le changement d’image conserve les réplicas prêts jusqu’à la disponibilité
+des nouveaux. Le placement évite les nœuds Authentik et le primaire
+PostgreSQL quand la capacité le permet. Contrôler les nœuds et les EndpointSlices après chaque livraison.
+L’API conserve un seul réplica. Une réponse de la page HTML ne suffit pas
+pour établir la disponibilité du service. Vérifier également l’API,
+l’accès à la base et la redirection de connexion.

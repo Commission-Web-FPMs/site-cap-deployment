@@ -13,9 +13,13 @@ kind: Deployment
 metadata:
   name: {{ $component }}
 spec:
-  replicas: 1
+  replicas: {{ ternary 1 2 $api }}
   {{- if $api }}
   strategy: {type: Recreate}
+  {{- else }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
   {{- end }}
   selector:
     matchLabels: {app: {{ $component }}}
@@ -27,6 +31,28 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
+      {{- if not $api }}
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels: {app: frontend}
+              matchLabelKeys: [pod-template-hash]
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                namespaces: [authentik]
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels: {app.kubernetes.io/name: authentik}
+            - weight: 60
+              podAffinityTerm:
+                namespaces: [comweb-db]
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels: {cnpg.io/cluster: comweb-db, cnpg.io/instanceRole: primary}
+      {{- end }}
       securityContext:
         runAsNonRoot: true
         runAsUser: {{ ternary 10001 101 $api }}
