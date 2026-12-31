@@ -3,7 +3,10 @@
 {{- range $component := list "backend" "frontend" }}
 {{- $api := eq $component "backend" }}
 {{- $port := ternary 8000 8080 $api }}
-{{- $image := printf "ghcr.io/commission-web-fpms/%s%s:%s" $.Chart.Name (ternary "" "-frontend" $api) $tag }}
+{{- $digest := required "Supply both OCI digests" (index $.Values.image $component) }}
+{{- if not (regexMatch "^sha256:[0-9a-f]{64}$" $digest) }}{{ fail "Invalid digest" }}{{ end }}
+{{- $env := ternary "main" "dev" (hasSuffix "-main" $.Release.Namespace) }}
+{{- $image := printf "ghcr.io/commission-web-fpms/%s%s:%s-%s@%s" $.Chart.Name (ternary "" "-frontend" $api) $tag $env $digest }}
 ---
 apiVersion: apps/v1
 kind: Deployment
