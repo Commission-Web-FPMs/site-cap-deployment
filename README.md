@@ -19,3 +19,11 @@ Les deux empreintes SHA-256 sont obligatoires.
 ```sh
 helm template site-cap-dev . -n site-cap-dev -f image.yaml --set hostname=cap-dev.web.magellan.fpms.ac.be
 ```
+
+Pour MAIN protégé, reviewDatabase désigne une copie déjà restaurée hors ligne
+et contrôlée. Son suffixe AAAAMMJJ détermine le dossier de données sur le
+volume, monté en lecture seule. Le rôle applicatif doit avoir uniquement
+SELECT sur cette base. La commande de démarrage vérifie les cinq documents
+sans créer de catalogue fictif. L’accès aux profils reste soumis au SSO et
+à un rapprochement validé. Ce réglage maintient les commandes sur le site
+historique jusqu’à la bascule autorisée.
