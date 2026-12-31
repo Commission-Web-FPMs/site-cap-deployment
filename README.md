@@ -1,0 +1,20 @@
+# cap · déploiement
+
+Helm est réconcilié par Argo CD. Les ressources d’isolation, le stockage,
+l’identité et les secrets sont gérés par Commission-Web-FPMs/k8s-cluster.
+La branche develop cible DEV et main cible la recette avant bascule.
+Le second dépôt source de l’application Argo CD fournit image.yaml sur
+la branche images-develop ou images-main après une construction réussie.
+Le tag doit être le SHA Git complet du code. Le backend et le frontend
+sont promus ensemble. Pour revenir en arrière, rétablir le dernier fichier
+image.yaml compatible avec le schéma par un nouveau commit, sans réécriture.
+
+Le mode de validation interdit les effets externes. Le domaine historique
+n’est jamais configuré par ce chart. MAIN exige aussi le contrôle d’accès
+de recette. Les volumes persistants ne sont pas supprimés par ce chart.
+
+Pour contrôler un rendu local, utiliser un SHA d’image déjà publié.
+
+```sh
+helm template site-cap-dev . -n site-cap-dev --set-string image.tag="$SHA" --set hostname=cap-dev.web.magellan.fpms.ac.be
+```

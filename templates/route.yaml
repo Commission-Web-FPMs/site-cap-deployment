@@ -1,0 +1,35 @@
+{{- $isMain := eq .Release.Namespace (printf "%s-main" .Chart.Name) -}}
+{{- if not (or $isMain (eq .Release.Namespace (printf "%s-dev" .Chart.Name))) }}{{ fail "Unexpected namespace" }}{{ end -}}
+{{- $host := printf "cap-%s.web.magellan.fpms.ac.be" (ternary "main" "dev" $isMain) -}}
+{{- if ne .Values.hostname $host }}{{ fail "Wrong preview domain" }}{{ end -}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ .Release.Namespace }}
+spec:
+  parentRefs:
+    - {name: public, namespace: traefik, sectionName: http}
+  hostnames: [{{ $host | quote }}]
+  rules:
+    {{- range $api := list true false }}
+    - matches:
+        {{- if $api }}
+        - path: {type: PathPrefix, value: /api}
+        {{- if eq $.Chart.Name "site-cap" }}
+        - path: {type: PathPrefix, value: /uploads}
+        - path: {type: PathPrefix, value: /verify}
+        {{- end }}
+        {{- else }}
+        - path: {type: PathPrefix, value: /}
+        {{- end }}
+      filters:
+        - type: ExtensionRef
+          extensionRef: {group: traefik.io, kind: Middleware, name: proxy-only}
+        {{- if $isMain }}
+        - type: ExtensionRef
+          extensionRef: {group: traefik.io, kind: Middleware, name: preview}
+        {{- end }}
+      backendRefs:
+        - name: {{ ternary "backend" "frontend" $api }}
+          port: {{ ternary 8000 8080 $api }}
+    {{- end }}
