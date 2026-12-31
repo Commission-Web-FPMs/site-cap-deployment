@@ -27,3 +27,13 @@ SELECT sur cette base. La commande de démarrage vérifie les cinq documents
 sans créer de catalogue fictif. L’accès aux profils reste soumis au SSO et
 à un rapprochement validé. Ce réglage maintient les commandes sur le site
 historique jusqu’à la bascule autorisée.
+
+## Disponibilité de la partie statique
+
+Deux réplicas d’une version du frontend occupent des nœuds distincts.
+Le changement d’image conserve les réplicas prêts jusqu’à la disponibilité
+des nouveaux. Le placement évite les nœuds Authentik et le primaire
+PostgreSQL quand la capacité le permet. Contrôler les nœuds et les EndpointSlices après chaque livraison.
+L’API conserve un seul réplica. Une réponse de la page HTML ne suffit pas
+pour établir la disponibilité du service. Vérifier également l’API,
+l’accès à la base et la redirection de connexion.
